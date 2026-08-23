@@ -25,7 +25,7 @@ direct-routed personas via natural-language team description; calls `agent-spawn
 Codex-routed personas.
 
 INFO log requested field uses planning-routing vocabulary:
-`cc-workflows|multica|codex|direct|unset`.
+`cc-workflows|multica|codex|openrouter|direct|unset`.
 
 ## Process
 
@@ -68,18 +68,26 @@ Graph completion is an artifact-readiness signal only — never a user sign-off.
 Otherwise, for each persona in `assembled_personas`, consult `agent_backends`
 using the root-first precedence contract already resolved by the caller. Compare
 the configured backend against `skills/hive/skills/codex-invoke/SKILL.md`
-`Supported personas (PoC)` and `Known-incompatible personas`.
+`Supported personas (PoC)` and `Known-incompatible personas` (for `codex`), or
+against `skills/hive/skills/openrouter-invoke/SKILL.md` `Supported personas
+(v1)` and `Known-incompatible personas` (for `openrouter`) — the two
+contracts are maintained independently; never check a persona against the
+other backend's lists.
 
-Produce `routing_decisions` with one value per persona: `multica`, `codex`, or
-`direct`. Also store tentative `routing_reason` for Step 0.3 final INFO emission.
+Produce `routing_decisions` with one value per persona: `multica`, `codex`,
+`openrouter`, or `direct`. Also store tentative `routing_reason` for Step 0.3
+final INFO emission.
 
-- When `agent_backends[persona] == codex` and persona is supported, route `codex` with reason `no-fallback-needed`.
-- When `agent_backends[persona] == codex` and persona is known-incompatible, route `direct` with reason `known-incompatible`.
-- When `agent_backends[persona] == codex` and persona is in neither list, route `direct` with reason `unvalidated-persona`.
-- When `agent_backends[persona] == claude`, route `direct` with reason `claude-requested` (configured Claude personas use the direct auto-spawn path; the value `claude` is canonical per hive.config.yaml `Supported backends: claude | codex`).
+- When `agent_backends[persona] == codex` and persona is supported (by codex-invoke's lists), route `codex` with reason `no-fallback-needed`.
+- When `agent_backends[persona] == codex` and persona is known-incompatible (by codex-invoke's lists), route `direct` with reason `known-incompatible`.
+- When `agent_backends[persona] == codex` and persona is in neither of codex-invoke's lists, route `direct` with reason `unvalidated-persona`.
+- When `agent_backends[persona] == openrouter` and persona is supported (by openrouter-invoke's lists), route `openrouter` with reason `no-fallback-needed`.
+- When `agent_backends[persona] == openrouter` and persona is known-incompatible (by openrouter-invoke's lists), route `direct` with reason `known-incompatible`.
+- When `agent_backends[persona] == openrouter` and persona is in neither of openrouter-invoke's lists, route `direct` with reason `unvalidated-persona`.
+- When `agent_backends[persona] == claude`, route `direct` with reason `claude-requested` (configured Claude personas use the direct auto-spawn path; the value `claude` is canonical per hive.config.yaml `Supported backends: claude | codex | openrouter`).
 - When `agent_backends[persona]` is unset or `agent_backends` is absent, route `direct` with reason `agent_backends-unset`.
 
-Apply this only to personas present in the assembled list. `ui-designer` is always `direct` even when configured to `codex`, because codex-invoke marks it known-incompatible. Step 0.2 does not emit INFO logs.
+Apply this only to personas present in the assembled list. `ui-designer` is always `direct` even when configured to `codex` or `openrouter`, because both codex-invoke and openrouter-invoke mark it known-incompatible. Step 0.2 does not emit INFO logs.
 
 ### Step 0.3: Spawn Across Three Paths
 
@@ -117,11 +125,12 @@ Use `routing_decisions` to assemble one conceptual planning team:
   multica-routed persona unless DAG fallback is triggered.
 - **Direct path (natural-language auto-spawn):** collect every persona routed `direct` and describe each as a named teammate; the runtime materializes them automatically. Parallel dispatch is the default for eligible teammate sets; `execution.parallel_teams: false` or `--sequential` forces sequential execution. Use Step 0.4 and include only direct-routed personas in `## Team Members`.
 - **Codex path (`agent-spawn` -> `codex-invoke`):** for each persona routed `codex`, create a separate persistent-pane teammate through `agent-spawn`, passing full persona context, resolved paths, memory loading context, and the same planning-team coordination context direct teammates receive.
+- **OpenRouter path (`agent-spawn` -> `openrouter-invoke`):** for each persona routed `openrouter`, dispatch through `agent-spawn` -> `backend-dispatch` -> `openrouter-invoke`, passing full persona context, resolved paths, memory loading context, and the same planning-team coordination context direct teammates receive. Unlike the Codex path this is a single stateless call with no persistent pane/surface to track — the caller inlines everything the persona needs into the one prompt (see `openrouter-invoke`'s prompt-building step) and receives a complete response, not a handle to a live surface.
 
 Mixed teams are valid. Some planning personas may come from
 `plan-mode-cc-workflows`, some from the DAG front-door path (plan graph), some
-from the direct auto-spawn path, and others from `agent-spawn` -> `codex-invoke`; they are
-still one planning team. The caller remains coordinator and uses `SendMessage`
+from the direct auto-spawn path, and others from `agent-spawn` -> `codex-invoke`
+or `agent-spawn` -> `openrouter-invoke`; they are still one planning team. The caller remains coordinator and uses `SendMessage`
 for assignments and review loops where local teammate handles exist, and uses the
 `plan-mode-cc-workflows` summaries and episode markers for CC-Workflows-produced
 work, and the DAG front door result for Multica-dispatched planning work.
@@ -131,7 +140,7 @@ Step 0.5 handles a runtime Multica or Codex failure, update that persona's resul
 to the fallback outcome instead of adding a second line.
 
 Preserve the 4-field template exactly:
-- `[info] planning routing: persona={X} requested={cc-workflows|multica|codex|direct|unset} path={plan-mode-cc-workflows|dag-plan-graph|codex-invoke|auto-spawn} reason={reason}`
+- `[info] planning routing: persona={X} requested={cc-workflows|multica|codex|openrouter|direct|unset} path={plan-mode-cc-workflows|dag-plan-graph|codex-invoke|openrouter-invoke|auto-spawn} reason={reason}`
 
 Valid `reason=` values:
 - `no-fallback-needed`
@@ -143,6 +152,7 @@ Valid `reason=` values:
 - `multica-daemon-down: {error}`
 - `multica-dispatch-failed: {error}`
 - `codex-dispatch-failed: {error}`
+- `openrouter-dispatch-failed: {error}`
 
 Examples:
 - `[info] planning routing: persona=researcher requested=cc-workflows path=plan-mode-cc-workflows reason=no-fallback-needed`
@@ -153,6 +163,10 @@ Examples:
 - `[info] planning routing: persona=technical-writer requested=codex path=codex-invoke reason=no-fallback-needed`
 - `[info] planning routing: persona=ui-designer requested=codex path=auto-spawn reason=known-incompatible`
 - `[info] planning routing: persona={X} requested=codex path=auto-spawn reason=unvalidated-persona`
+- `[info] planning routing: persona=reviewer requested=openrouter path=openrouter-invoke reason=no-fallback-needed`
+- `[info] planning routing: persona=ui-designer requested=openrouter path=auto-spawn reason=known-incompatible`
+- `[info] planning routing: persona={X} requested=openrouter path=auto-spawn reason=unvalidated-persona`
+- `[info] planning routing: persona={X} requested=openrouter path=auto-spawn reason=openrouter-dispatch-failed: {error}`
 - `[info] planning routing: persona={X} requested=direct path=auto-spawn reason=no-fallback-needed`
 - `[info] planning routing: persona={X} requested=unset path=auto-spawn reason=agent_backends-unset`
 
@@ -291,5 +305,16 @@ If `codex-invoke` dispatch FAILS at runtime for any persona (Codex CLI missing, 
 4. Continue the planning flow.
 
 If the orchestrator observes repeated Codex failures (>=3 within one planning invocation), it MAY skip remaining Codex-routed personas for the invocation. Route skipped personas through direct auto-spawn, emit their per-persona INFO logs, and set reason `codex-dispatch-failed: circuit breaker`.
+
+If `openrouter-invoke` dispatch FAILS at runtime for any persona (missing `OPENROUTER_API_KEY`, MCP server unavailable, unresolvable model, request error, or timeout), handle it gracefully:
+
+1. Do not hard-fail planning-team assembly.
+2. Re-route the failed persona to direct auto-spawn in a follow-up call. Re-compose the prompt to add the failed persona, or use `SendMessage` to instruct existing named teammates to adopt the re-routed teammate.
+3. Update the Step 0.3 INFO log outcome for that persona:
+   `[info] planning routing: persona={X} requested=openrouter path=auto-spawn reason=openrouter-dispatch-failed: {error}`
+   where `{error}` is truncated to 120 chars.
+4. Continue the planning flow.
+
+If the orchestrator observes repeated OpenRouter failures (>=3 within one planning invocation), it MAY skip remaining OpenRouter-routed personas for the invocation. Route skipped personas through direct auto-spawn, emit their per-persona INFO logs, and set reason `openrouter-dispatch-failed: circuit breaker`.
 
 Every planning-persona spawn, success or fallback, must emit exactly one structured INFO log line per persona at the final spawn decision point. Do not skip the INFO log or collapse multiple persona routings into one line.

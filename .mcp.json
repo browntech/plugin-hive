@@ -11,6 +11,12 @@
       "args": [
         "hive/lib/multica-story-dispatch/mcp-tools.mjs"
       ]
+    },
+    "openrouter": {
+      "command": "node",
+      "args": [
+        "hive/lib/openrouter-mcp-server.js"
+      ]
     }
   }
 }

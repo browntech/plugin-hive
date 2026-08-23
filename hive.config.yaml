@@ -199,6 +199,12 @@ model_overrides:
 #   run on `developer` (Claude). Verify Codex credit health before re-pinning it.
 # Personas omitted from this map default to direct `Agent(name:)` (Claude). The plan
 # skill emits one INFO-log line per persona at spawn time documenting the route.
+# Supported backends: claude | codex | openrouter (claude is the default for
+# any persona not listed here). openrouter is scoped to a narrow, explicitly
+# validated persona allow-list — see skills/hive/skills/openrouter-invoke/SKILL.md
+# "Supported personas (v1)" before routing anything to it. Requires
+# external_models.openrouter.enabled: true and OPENROUTER_API_KEY in the
+# environment (never in this file).
 agent_backends:
   reviewer: codex              # reviewer-ONLY on Codex (gpt-5.4). Dev/fixes/research on Claude.
   # 2026-06-30: reverted architect+researcher off Codex back to Claude after the
@@ -256,6 +262,28 @@ external_models:
     # must be treated as a SKIP, never a run-fatal error — primary review already passed on Claude.
     # Set enabled:false to disable the Codex pass entirely (e.g. while credits are exhausted).
     # companion_path is auto-detected from the codex plugin if installed
+
+  # OpenRouter (ADR-002, hive/decisions/002-openrouter-backend.md): routes
+  # `agent_backends.<persona>: openrouter` spawns through a bundled MCP server
+  # (hive/lib/openrouter-mcp-server.js) as a single stateless chat-completion
+  # call — no file/tool access, so it is scoped to non-agentic personas only
+  # (see skills/hive/skills/openrouter-invoke/SKILL.md "Supported personas (v1)").
+  # This is a different mechanism from external_models.codex above: that block
+  # is a review-only SECOND OPINION after Claude's primary review; this block
+  # is the config `openrouter`-routed personas read for their PRIMARY model
+  # and call settings. Ships inert — fill in real model slugs and flip
+  # `enabled: true` before routing any persona here.
+  openrouter:
+    enabled: false              # opt-in, same posture as external_models.codex
+    persona_models:
+      reviewer: <model-slug>          # e.g. an OpenRouter model slug such as "deepseek/deepseek-chat"
+      technical-writer: <model-slug>
+      researcher: <model-slug>
+    default_model: <model-slug> # used if a routed persona has no explicit entry above
+    provider:
+      sort: price               # cost-motivated default; override per-persona if quality needs it
+    max_tokens: null             # per-call output cap; null = provider default
+    reasoning_effort: null       # only applies to reasoning-capable models; ignored otherwise
 
 # Git workflow settings (per-epic-branch-pr-flow epic, story pe-1)
 # Resolved by `hive/lib/git_flow.py` (`resolve_git_flow`). Uncomment to override

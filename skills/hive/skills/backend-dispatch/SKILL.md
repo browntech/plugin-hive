@@ -21,11 +21,11 @@ Call this skill after `memory-loading` returned `prior_knowledge_block` and the 
 - `existing_surface_id` — only used when `pane_mode == persistent`.
 
 **Outputs:**
-- `resolved_backend` enum `claude | codex`.
-- `dispatch_decision` — record of the chosen surface: `messages-api`, `tmux-fallback`, `codex-invoke-one-shot`, `codex-invoke-persistent-initial`, or `codex-invoke-persistent-followup`.
+- `resolved_backend` enum `claude | codex | openrouter`.
+- `dispatch_decision` — record of the chosen surface: `messages-api`, `tmux-fallback`, `codex-invoke-one-shot`, `codex-invoke-persistent-initial`, `codex-invoke-persistent-followup`, or `openrouter-invoke`.
 - `dispatch_result` — the report returned by whichever surface was invoked.
 
-**Side effects:** episode record write (when backend is codex, log the backend for future cost/bias telemetry).
+**Side effects:** episode record write (when backend is codex or openrouter, log the backend for future cost/bias telemetry).
 
 ## Process
 
@@ -37,7 +37,7 @@ Decide whether this spawn runs through Claude (default) or an external model. Re
 2. `agent_backends.{persona_context.agent_name}` from root `hive.config.yaml` (consumer override layer; falls back to `hive/hive.config.yaml`). Matches the input-section contract at line 16.
 3. Default: `claude`.
 
-Supported backends: `claude` | `codex`.
+Supported backends: `claude` | `codex` | `openrouter`.
 
 ### Step 2: Codex branch
 
@@ -51,6 +51,15 @@ If the resolved backend is `codex`:
     - **Surface_id provided (follow-up):** send the prompt to the existing pane, poll for completion, capture output. Do NOT close the pane.
 - Build the full prompt structure from `prompt_parts` exactly as the agent-spawn prompt-layout reference describes for one-shot mode and persistent follow-up mode. Skip prompt building for persistent initial mode because that call only opens the pane and returns `surface_id`.
 - Do NOT call `Agent` directly. Delegate to the `codex-invoke` skill with the built prompt, `pane_mode`, and optional `existing_surface_id`. Return its report as `dispatch_result`. All subsequent steps in the caller (respawn continuation, episode reporting) still apply — codex-invoke is the dispatch surface, not a replacement for the surrounding procedure.
+
+### Step 2b: OpenRouter branch
+
+If the resolved backend is `openrouter`:
+
+- Hard-fail if `persona_context.agent_name` is not in `skills/hive/skills/openrouter-invoke/SKILL.md`'s `Supported personas (v1)` list — do NOT silently fall back to Claude. Same "no fallback masks bugs" philosophy `codex-invoke` states outright: a mis-routed persona is a config bug the caller (`planning-routing` or whichever resolved `agent_backends`) needs to see, not something this skill should paper over.
+- Record the backend in the episode record (for future cost/bias telemetry, alongside token/cost usage once `openrouter-invoke` returns it).
+- Delegate to the `openrouter-invoke` skill with the built prompt structure from `prompt_parts` (concatenated the same way the Claude path would, since there is no pane/system-vs-task file split to preserve here). Return its report as `dispatch_result` with `dispatch_decision=openrouter-invoke`.
+- `pane_mode`/`existing_surface_id` do not apply to this backend — it has no persistent surface. Ignore them if passed.
 
 ### Step 3: Claude branch
 

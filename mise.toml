@@ -1,0 +1,6 @@
+[tools]
+node = "20.19"
+
+[tasks.test-node]
+description = "Run the hand-rolled MCP server test suites (node:test — NOT the vitest suite, see hive/lib/package.json's npm test for that one)"
+run = "node --test hive/lib/__tests__/openai-image-mcp-server.test.mjs hive/lib/__tests__/openrouter-mcp-server.test.mjs"
