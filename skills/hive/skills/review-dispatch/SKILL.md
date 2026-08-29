@@ -1,6 +1,6 @@
 ---
 name: review-dispatch
-description: Resolve /review mode selection from caller-supplied environment, config, workflow, and arguments. Structural mirror of design-review-dispatch/SKILL.md — Step 0/1/1.5/2 shape is identical; only the varName ('HIVE_REVIEW_MODE') and skill-path references differ. Flag pass-through: --sequential flows unchanged from caller to resolved mode atom. Contract obligation: any downstream review-mode-* atom MUST preserve the scope_drift emit at review:complete (skills/review/SKILL.md Step 6) — that call site is one of exactly 3 sanctioned emit points in the codebase.
+description: "Resolve /review mode selection from caller-supplied environment, config, workflow, and arguments. Structural mirror of design-review-dispatch/SKILL.md — Step 0/1/1.5/2 shape is identical; only the varName ('HIVE_REVIEW_MODE') and skill-path references differ. Flag pass-through: --sequential flows unchanged from caller to resolved mode atom. Contract obligation: any downstream review-mode-* atom MUST preserve the scope_drift emit at review:complete (skills/review/SKILL.md Step 6) — that call site is one of exactly 3 sanctioned emit points in the codebase."
 ---
 
 # Hive Review Dispatch

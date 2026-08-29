@@ -1,3 +1,8 @@
+---
+name: respawn
+description: Gracefully replace a context-exhausted agent with a fresh instance, preserving work state and accumulated knowledge.
+---
+
 # Agent Respawn Skill
 
 Gracefully replace a context-exhausted agent with a fresh instance, preserving work state and accumulated knowledge. This prevents agent degradation from context window pressure.

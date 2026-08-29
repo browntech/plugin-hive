@@ -1,3 +1,8 @@
+---
+name: session-end
+description: Orchestrate the session-end three-operation window (insight promotion, KG triple writes, and compile/ChromaDB index updates) when a session completes naturally.
+---
+
 # Session-End Skill
 
 Orchestrate the session-end three-operation window when a session completes naturally.
