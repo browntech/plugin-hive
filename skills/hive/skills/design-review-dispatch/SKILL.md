@@ -1,6 +1,6 @@
 ---
 name: design-review-dispatch
-description: Resolve /design-review mode selection from caller-supplied environment, config, workflow, and arguments. Structural mirror of design-dispatch/SKILL.md — Step 0/1/1.5/2 shape is identical; only the varName ('HIVE_DESIGN_REVIEW_MODE') and skill-path references differ. Flag pass-through: --skip and --artifact-target flow unchanged from caller to resolved mode atom.
+description: "Resolve /design-review mode selection from caller-supplied environment, config, workflow, and arguments. Structural mirror of design-dispatch/SKILL.md — Step 0/1/1.5/2 shape is identical; only the varName ('HIVE_DESIGN_REVIEW_MODE') and skill-path references differ. Flag pass-through: --skip and --artifact-target flow unchanged from caller to resolved mode atom."
 ---
 
 # Hive Design Review Dispatch

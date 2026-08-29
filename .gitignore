@@ -1,0 +1,9 @@
+# Pix Agent
+.pi/
+.pi-lens/
+
+# Python
+__pycache__
+
+# Runs
+.pHive/runs/

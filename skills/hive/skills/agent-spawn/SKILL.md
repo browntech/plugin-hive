@@ -1,3 +1,8 @@
+---
+name: agent-spawn
+description: Spawn a roster agent with full config validation, persona injection, and memory loading.
+---
+
 # Agent Spawn Skill
 
 Spawn a roster agent with full config validation, persona injection, and memory loading. This skill enforces the pre-spawn checklist from the orchestrator persona — use it instead of calling the `Agent` tool directly for story-level work.

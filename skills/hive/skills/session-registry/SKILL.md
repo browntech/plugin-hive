@@ -1,3 +1,8 @@
+---
+name: session-registry
+description: Initialize the session registry before any Managed Agent sessions are created.
+---
+
 # Session Registry Bootstrap Skill
 
 Initialize the session registry before any Managed Agent sessions are created. This
