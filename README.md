@@ -59,6 +59,17 @@ If you've found that:
 /hive:kickoff        # Discovers codebase & generates team configs
 ```
 
+### Pi compatibility
+
+Hive is also installable as a [pi](https://github.com/badlogic/pi-mono) package. The `pi` manifest exposes the same `skills/` directory pi auto-discovers; Claude Code plugin config and Codex execution paths are untouched.
+
+```bash
+pi install ./plugin-hive                 # local checkout
+pi install git:github.com/firefly-events/plugin-hive@<ref>
+```
+
+Then invoke Hive skills through pi's skill commands, for example `/skill:kickoff`, `/skill:plan`, `/skill:execute`. Pi prompt templates and skills are documented in the pi docs.
+
 **4. Daily workflow**
 ```bash
 /hive:standup   # Review yesterday, surface blockers
